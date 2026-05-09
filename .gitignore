@@ -9,3 +9,7 @@ dist/
 build/
 .venv/
 venv/
+node_modules/
+chroma_data/
+.claude/
+*.sqlite3

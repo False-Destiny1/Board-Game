@@ -12,10 +12,15 @@ def set_engine(e: SimulationEngine):
 
 
 @router.post("/start")
-async def start():
+async def start(character_id: str | None = None):
     import asyncio
+    if character_id:
+        for agent in _engine.agents:
+            if agent.character.id == character_id:
+                _engine.set_player_agent(agent)
+                break
     asyncio.create_task(_engine.start())
-    return {"status": "started"}
+    return {"status": "started", "player_agent": character_id}
 
 
 @router.post("/pause")

@@ -2,6 +2,7 @@ import json
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 from app.simulation.engine import SimulationEngine
 from app.models.action import Action, ActionType
+from app.models.event import GameEvent
 
 router = APIRouter()
 
@@ -12,6 +13,25 @@ _connections: list[WebSocket] = []
 def set_engine(e: SimulationEngine):
     global _engine
     _engine = e
+    e.event_bus.subscribe_all(_on_event)
+
+
+async def _on_event(event: GameEvent):
+    payload = json.dumps({
+        "type": "game_event",
+        "event_type": event.type.value,
+        "content": event.content,
+        "turn": event.turn,
+        "participants": event.participants,
+    }, ensure_ascii=False)
+    dead: list[WebSocket] = []
+    for ws in _connections:
+        try:
+            await ws.send_text(payload)
+        except Exception:
+            dead.append(ws)
+    for ws in dead:
+        _connections.remove(ws)
 
 
 @router.websocket("/ws")
